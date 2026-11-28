@@ -1,0 +1,22 @@
+{
+  "name": "FitZone — Fitnes zali tizimi",
+  "short_name": "FitZone",
+  "description": "Fitnes zali a’zoligini boshqarish tizimi",
+  "lang": "uz",
+  "start_url": "./index.html#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0e15",
+  "theme_color": "#0a0e15",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Dars jadvali", "url": "./index.html#/schedule" },
+    { "name": "A’zolik kartam", "url": "./index.html#/card" }
+  ]
+}
