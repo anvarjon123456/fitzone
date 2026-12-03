@@ -433,3 +433,15 @@ body.busy,body.busy *{cursor:progress!important}
 /* To'lov so'rovlari ro'yxati — kichik ekranda amallar pastki qatorga tushadi */
 .prq{gap:10px}
 @media (max-width:720px){.prq{flex-wrap:wrap}.prq>.prq-a{width:100%;justify-content:flex-end}}
+
+/* v3.3: keng ekranlarda (1600px+) bosh sahifa yon bo'shliqlarsiz — kontent kengroq, shrift kattaroq */
+.lx-wrap{max-width:1760px;padding:0 clamp(20px,4.2vw,96px)}
+@media (min-width:1600px){
+  .lx-h1{font-size:clamp(66px,4.3vw,92px)}
+  .lx-lead{font-size:clamp(19px,1.1vw,23px)}
+  .lx-h2{font-size:clamp(44px,2.8vw,60px)}
+  .lx-herogrid{grid-template-columns:1.05fr .95fr}
+}
+@media (min-width:2200px){ .lx-wrap{max-width:2000px} body{font-size:17px} }
+.acc-box{border:1px solid var(--line);border-radius:14px;padding:6px 16px 14px;margin-top:16px;background:rgba(var(--acc-rgb),.05)}
+.acc-box legend{font-weight:700;font-size:14px;padding:0 6px}

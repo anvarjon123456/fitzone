@@ -192,6 +192,46 @@ class TrainerIn(BaseModel):
     salary: int = Field(default=0, ge=0)
     perClass: int = Field(default=0, ge=0)
     commission: int = Field(default=0, ge=0, le=100)
+    # Murabbiyning tizimga kirish hisobi (administrator yaratadi — murabbiy ro'yxatdan o'tmaydi)
+    email: str = ""
+    phone: str = ""
+    password: str = ""
+    mustChange: bool = False
+
+
+def trainer_account(db: Session, t: Trainer, d: TrainerIn, creating: bool) -> User | None:
+    """Murabbiy profiliga bog'langan login hisobini yaratadi yoki yangilaydi."""
+    acc = db.scalar(select(User).where(User.trainer_id == t.id, User.role == "trainer"))
+    email, phone, pw = d.email.strip(), d.phone.strip(), d.password
+    if email and not EMAIL.match(email):
+        err("Email noto‘g‘ri")
+    if phone and not PHONE.match(phone):
+        err("Telefon formati: +998 90 123 45 67")
+    if pw and len(pw) < 6:
+        err("Parol kamida 6 belgidan iborat bo‘lsin")
+    if email and db.scalar(select(User).where(func.lower(User.email) == email.lower(), User.id != (acc.id if acc else ""))):
+        err("Bu email boshqa foydalanuvchida band")
+    if not acc:
+        if creating and not (email and pw):
+            err("Murabbiy tizimga kirishi uchun email va parol kiriting")
+        if not email:
+            return None
+        if not pw:
+            err("Yangi hisob uchun parol kiriting")
+        code = next_code(db)
+        acc = User(id=new_id(), code=code, ref="REF" + code[3:], name=t.name, email=email, phone=phone or None, role="trainer",
+                   trainer_id=t.id, password_hash=hash_password(pw), must_change=d.mustChange, created=today())
+        db.add(acc)
+        return acc
+    acc.name = t.name
+    if email:
+        acc.email = email
+    if phone:
+        acc.phone = phone
+    if pw:
+        acc.password_hash = hash_password(pw)
+        acc.must_change = d.mustChange
+    return acc
 
 
 def trainer_fields(d: TrainerIn) -> dict:
@@ -203,9 +243,10 @@ def trainer_fields(d: TrainerIn) -> dict:
 def create_trainer(d: TrainerIn, u: User = Depends(Admin), db: Session = Depends(get_db)):
     t = Trainer(id=new_id(), **trainer_fields(d))
     db.add(t)
-    audit(db, u.id, "Murabbiy qo‘shildi: " + t.name)
+    acc = trainer_account(db, t, d, creating=True)
+    audit(db, u.id, "Murabbiy qo‘shildi: " + t.name + (f" (hisob: {acc.email})" if acc else ""))
     db.commit()
-    return t.as_dict()
+    return {**t.as_dict(), "account": acc.as_dict() if acc else None}
 
 
 @router.put("/trainers/{tid}")
@@ -213,9 +254,10 @@ def update_trainer(tid: str, d: TrainerIn, u: User = Depends(Admin), db: Session
     t = db.get(Trainer, tid) or err("Topilmadi", 404)
     for k, v in trainer_fields(d).items():
         setattr(t, k, v)
-    audit(db, u.id, "Murabbiy tahrirlandi: " + t.name)
+    acc = trainer_account(db, t, d, creating=False)
+    audit(db, u.id, "Murabbiy tahrirlandi: " + t.name + (" (parol yangilandi)" if d.password and acc else ""))
     db.commit()
-    return t.as_dict()
+    return {**t.as_dict(), "account": acc.as_dict() if acc else None}
 
 
 @router.delete("/trainers/{tid}")
@@ -228,6 +270,8 @@ def delete_trainer(tid: str, u: User = Depends(Admin), db: Session = Depends(get
     db.execute(delete(Review).where(Review.trainer_id == tid))
     for x in db.scalars(select(User).where(User.trainer_id == tid)):
         x.trainer_id = None
+        if x.role == "trainer":          # murabbiy profili o'chsa, hisobi oddiy a'zoga aylanadi
+            x.role = "member"
     db.delete(t)
     audit(db, u.id, "Murabbiy o‘chirildi: " + t.name)
     db.commit()

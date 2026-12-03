@@ -1,5 +1,5 @@
 /* FitZone service worker — ilova qobig'ini keshlaydi, internetsiz ham ochiladi */
-const CACHE='fitzone-v3.2.0';
+const CACHE='fitzone-v3.3.0';
 const SHELL=['./','./index.html','./manifest.webmanifest','./css/style.css','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png',
  './js/vendor/qrcode.min.js','./js/core.js','./js/i18n.js','./js/data.js','./js/ui.js','./js/pages-public.js','./js/pages-member.js','./js/pages-common.js','./js/pages-admin.js','./js/api.js','./js/actions.js','./js/payreq.js','./js/app.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

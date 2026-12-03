@@ -175,3 +175,26 @@ def test_gift_request_and_proof(client, member, admin):
     assert client.post("/api/gifts/buy", headers=member, json={"amount": 100000, "pay": CASH, "proof": "data:text/html;base64,xx"}).status_code == 400
     g = client.post(f"/api/pay-requests/{req['id']}/approve", headers=admin, json={}).json()["result"]
     assert g["code"].startswith("GIFT-") and g["amount"] == 100000
+
+
+def test_admin_creates_trainer_with_login(client, admin):
+    body = {"name": "Sardor Usmonov", "spec": "Boks", "exp": 4, "email": "sardor.boks@fit.uz", "phone": "+998 90 111 22 33",
+            "password": "boks2026", "mustChange": False}
+    r = client.post("/api/trainers", headers=admin, json=body)
+    assert r.status_code == 200, r.text
+    tid = r.json()["id"]
+    assert r.json()["account"]["role"] == "trainer" and r.json()["account"]["trainerId"] == tid
+    # murabbiy ro'yxatdan o'tmasdan darhol kiradi
+    lg = client.post("/api/auth/login", json={"email": "sardor.boks@fit.uz", "password": "boks2026"})
+    assert lg.status_code == 200 and lg.json()["user"]["role"] == "trainer"
+    # email/parolsiz yaratib bo'lmaydi, band email rad etiladi
+    assert client.post("/api/trainers", headers=admin, json={"name": "X", "spec": "Y"}).status_code == 400
+    assert client.post("/api/trainers", headers=admin, json={**body, "email": "user@fit.uz"}).status_code == 400
+    # tahrirda parolni almashtirish
+    r2 = client.put(f"/api/trainers/{tid}", headers=admin, json={**body, "password": "yangiParol7"})
+    assert r2.status_code == 200
+    assert client.post("/api/auth/login", json={"email": "sardor.boks@fit.uz", "password": "boks2026"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "sardor.boks@fit.uz", "password": "yangiParol7"}).status_code == 200
+    # parol bo'sh qoldirilsa — o'zgarmaydi
+    assert client.put(f"/api/trainers/{tid}", headers=admin, json={**body, "password": ""}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "sardor.boks@fit.uz", "password": "yangiParol7"}).status_code == 200

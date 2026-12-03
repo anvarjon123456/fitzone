@@ -82,12 +82,28 @@ function bookTrainer(tid){const t=trainer(tid),u=me();const s=activeSub(u.id);if
 async function fillSlots(tid){const d=val('bd');const sel=$('#bt');if(!sel)return;sel.innerHTML=`<option value="">…</option>`;
  try{const r=await api('GET',`/trainers/${tid}/slots?date=${d}`);sel.innerHTML=r.slots.length?r.slots.map(s=>`<option>${s}</option>`).join(''):`<option value="">${trText('Bo‘sh vaqt yo‘q')}</option>`}catch(e){sel.innerHTML=`<option value="">${esc(e.message)}</option>`}}
 function setSession(id,st){act(()=>api('POST',`/sessions/${id}/status`,{status:st}),'Holat yangilandi')}
-function trainerForm(id){const t=id?trainer(id):{name:'',spec:'',exp:1,emoji:'💪',bio:'',price:100000,salary:2500000,perClass:45000,commission:35};
+function trainerForm(id){const t=id?trainer(id):{name:'',spec:'',exp:1,emoji:'💪',bio:'',price:100000,salary:2500000,perClass:45000,commission:35};const acc=id?trainerUser(id):null;
  openModal(id?'Murabbiyni tahrirlash':'Yangi murabbiy',`<label>Ism familiya</label><input name="name" value="${esc(t.name)}"><div class="f2"><div><label>Mutaxassislik</label><input name="spec" value="${esc(t.spec)}"></div><div><label>Tajriba (yil)</label><input type="number" min="0" max="60" name="exp" value="${t.exp}"></div>
  <div><label>Belgi</label><select name="emoji">${['💪','🏋️','🧘','🔥','🏊','🥊','🚴','🤸'].map(e=>`<option ${e===t.emoji?'selected':''}>${e}</option>`).join('')}</select></div><div><label>Seans narxi (so‘m)</label><input type="number" min="0" name="price" value="${t.price||0}"></div>
  <div><label>Oylik maosh (so‘m)</label><input type="number" min="0" name="salary" value="${t.salary||0}"></div><div><label>Har bir dars uchun (so‘m)</label><input type="number" min="0" name="perClass" value="${t.perClass||0}"></div>
- <div><label>Seanslardan ulush (%)</label><input type="number" min="0" max="100" name="commission" value="${t.commission||0}"></div></div><label>Qisqacha ma’lumot</label><textarea name="bio" rows="3">${esc(t.bio||'')}</textarea>`,
- d=>modalAct(()=>api(id?'PUT':'POST',id?`/trainers/${id}`:'/trainers',{name:d.name,spec:d.spec,exp:+d.exp||0,emoji:d.emoji,bio:d.bio||'',price:+d.price||0,salary:+d.salary||0,perClass:+d.perClass||0,commission:+d.commission||0}),'Saqlandi'),'Saqlash',true)}
+ <div><label>Seanslardan ulush (%)</label><input type="number" min="0" max="100" name="commission" value="${t.commission||0}"></div></div><label>Qisqacha ma’lumot</label><textarea name="bio" rows="3">${esc(t.bio||'')}</textarea>
+ <fieldset class="acc-box"><legend>🔐 Tizimga kirish hisobi</legend>
+ <p class="xsm muted">${acc?'Murabbiy shu email va parol bilan kiradi. Parolni o‘zgartirmaslik uchun parol maydonini bo‘sh qoldiring.':id?'Bu murabbiyning hisobi yo‘q. Email va parol kiritsangiz, hisob yaratiladi.':'Murabbiy ro‘yxatdan o‘tmaydi — shu email va parol bilan darhol tizimga kiradi.'}</p>
+ <div class="f2"><div><label>Email (login)</label><input type="email" name="email" autocomplete="off" value="${esc(acc?.email||'')}" placeholder="murabbiy@fit.uz"></div><div><label>Telefon</label><input type="tel" name="phone" value="${esc(acc?.phone||'')}" placeholder="+998 90 123 45 67"></div></div>
+ <label>${acc?'Yangi parol':'Parol'}</label><div class="row gap nowrap"><input name="password" id="trPw" autocomplete="new-password" minlength="6" placeholder="${acc?'O‘zgartirmaslik uchun bo‘sh qoldiring':'Kamida 6 belgi'}" style="flex:1"><button type="button" class="btn ghost sm" onclick="$('#trPw').value=genPass()">🎲 Yaratish</button></div>
+ <label class="chk sm-mt"><input type="checkbox" name="mustChange"> Birinchi kirishda parolni almashtirishni talab qilish</label></fieldset>`,
+ d=>{const email=(d.email||'').trim(),pw=d.password||'';
+  if(!id&&(!email||!pw)){toast('Murabbiy tizimga kirishi uchun email va parol kiriting','err');return false}
+  if(pw&&pw.length<6){toast('Parol kamida 6 belgidan iborat bo‘lsin','err');return false}
+  if(!acc&&email&&!pw){toast('Yangi hisob uchun parol kiriting','err');return false}
+  return modalAct(()=>api(id?'PUT':'POST',id?`/trainers/${id}`:'/trainers',{name:d.name,spec:d.spec,exp:+d.exp||0,emoji:d.emoji,bio:d.bio||'',price:+d.price||0,salary:+d.salary||0,perClass:+d.perClass||0,commission:+d.commission||0,
+   email,phone:(d.phone||'').trim(),password:pw,mustChange:!!d.mustChange}),'Saqlandi',r=>{if(pw&&r.account)setTimeout(()=>showCreds(r.name,r.account.email,pw),150)})},'Saqlash',true)}
+function genPass(){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(x=>s+=a[x%a.length]);return s}
+let LAST_CREDS='';
+function showCreds(name,email,pw){LAST_CREDS=`FitZone: ${location.origin}\nEmail: ${email}\nParol: ${pw}`;openModal('Murabbiy hisobi tayyor',`<p class="small">${esc(name)} quyidagi ma’lumotlar bilan tizimga kiradi. Ularni murabbiyga bering:</p>
+ <div class="kv mt"><span>Sayt</span><b>${esc(location.origin)}</b><span>Email</span><b>${esc(email)}</b><span>Parol</span><b style="font-family:monospace">${esc(pw)}</b></div>
+ <button type="button" class="btn sm mt" onclick="copyText(LAST_CREDS)">📋 Nusxa olish</button>
+ <p class="note sm-mt">Parol xavfsizlik uchun bazada shifrlangan holda saqlanadi — bu oynani yopgach uni qayta ko‘rib bo‘lmaydi.</p>`,null)}
 function delTrainer(id){confirmBox('Murabbiyni o‘chirasizmi?',()=>{act(()=>api('DELETE',`/trainers/${id}`),'O‘chirildi')})}
 
 /* ===================== XABARLAR, SHARHLAR, MUROJAATLAR ===================== */
